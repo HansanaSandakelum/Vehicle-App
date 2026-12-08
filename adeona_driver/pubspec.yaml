@@ -1,0 +1,79 @@
+name: adeona_driver
+description: "Adeona Driver: driver app for the Adeona Vehicle Management System."
+publish_to: 'none' # private app, never published to pub.dev
+
+# version: <shown to users>+<build number>
+# Increase BOTH for every release you upload, e.g. 1.0.1+2, 1.1.0+3.
+# (Android: versionName + versionCode. Google Play rejects a repeated build number.)
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1          # Material widgets (moved out of Flutter in 3.47+)
+  flutter_riverpod: ^3.5.0      # state management
+  go_router: ^18.1.4            # navigation + login redirect
+  dio: ^5.11.1                  # HTTP client
+  flutter_secure_storage: ^11.2.0 # encrypted token storage
+  intl: ^0.20.3                 # dd/MM/yyyy, hh:mm a, LKR formats
+  url_launcher: ^6.3.3          # "Call Client" (tel:)
+  image_picker: ^1.2.4          # camera / gallery (+ compression)
+  geolocator: ^14.1.2           # GPS
+  flutter_foreground_task: ^11.0.3 # background 5-minute tracking service
+  cupertino_icons: ^2.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4   # generates app icons:   dart run flutter_launcher_icons
+  flutter_native_splash: ^2.4.6     # generates native splash: dart run flutter_native_splash:create
+
+flutter:
+  uses-material-design: true
+
+  # Inter is BUNDLED (works offline on first launch). SIL Open Font License:
+  # see assets/fonts/Inter-OFL-LICENSE.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+
+# ---------------------------------------------------------------------------
+# App icon. After changing the images, run:  dart run flutter_launcher_icons
+# To use your real logo: replace the PNGs in assets/branding/ (1024×1024).
+# ---------------------------------------------------------------------------
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/branding/icon.png
+  remove_alpha_ios: true
+  min_sdk_android: 24
+  # Android 8+ "adaptive" icon: teal background + white car (masked to the
+  # phone's icon shape: circle, squircle, ...).
+  adaptive_icon_background: "#0F7B6C"
+  adaptive_icon_foreground: assets/branding/icon_foreground.png
+  adaptive_icon_monochrome: assets/branding/icon_foreground.png # Android 13 themed icons
+
+# ---------------------------------------------------------------------------
+# Native splash (shown by Android/iOS BEFORE Flutter starts, so there is no
+# white flash). After changing, run:  dart run flutter_native_splash:create
+# ---------------------------------------------------------------------------
+flutter_native_splash:
+  color: "#0F7B6C"
+  image: assets/branding/splash_logo.png
+  android_12:
+    color: "#0F7B6C"
+    image: assets/branding/splash_android12.png
+    icon_background_color: "#0F7B6C"
+  fullscreen: false
