@@ -11,7 +11,7 @@ class ApiEndpoints {
   /// POST {username, password} → tokens + user.
   static const String login = '/auth/login';
 
-  /// POST {refreshToken} → new tokens. (Not used by the app yet.)
+  /// POST {refreshToken} → new tokens (used automatically after a 401).
   static const String refresh = '/auth/refresh';
 
   /// GET → the logged-in user. (Not used by the app yet.)
@@ -56,9 +56,11 @@ class ApiEndpoints {
       '/trips/$tripId/log-sheet/journeys/$entryId';
 
   // ---------------- Fuel / Expenses ----------------
+  /// GET → the trip's fuel entries.
   /// POST multipart {litres, amount, fuel_station?, fill_type?, receipt?}.
   static String fuel(String tripId) => '/driver/trips/$tripId/fuel';
 
+  /// GET → the trip's expenses with review status.
   /// POST multipart {category_id, amount, description?, receipts (≤5 files)}.
   static String expenses(String tripId) => '/driver/trips/$tripId/expenses';
 
@@ -68,4 +70,11 @@ class ApiEndpoints {
   // ---------------- GPS ----------------
   /// POST {latitude, longitude, accuracy_meters?, speed_kmh?, heading_deg?}.
   static String gpsPing(String tripId) => '/driver/trips/$tripId/location';
+
+  // ---------------- Notifications ----------------
+  /// GET → the logged-in user's notifications.
+  static const String notifications = '/notifications';
+
+  /// PATCH → mark one notification as read.
+  static String notificationRead(String id) => '/notifications/$id/read';
 }

@@ -17,6 +17,7 @@ import '../../../trips/presentation/widgets/trip_info_strip.dart';
 import '../../data/models/inspection_checkpoint.dart';
 import '../../data/models/inspection_result.dart';
 import '../../data/repository/inspection_repository.dart';
+import '../providers/inspection_provider.dart';
 import 'checkpoint_tile.dart';
 import 'inspection_summary_card.dart';
 
@@ -107,6 +108,8 @@ class _InspectionFormState extends ConsumerState<InspectionForm> {
                   : _remarks.text.trim(),
             ),
           );
+      // Trip details shows the inspection status: reload it.
+      ref.invalidate(inspectionProvider(widget.trip.id));
       if (!mounted) return;
       AppSnackbar.success(
         _faults == 0

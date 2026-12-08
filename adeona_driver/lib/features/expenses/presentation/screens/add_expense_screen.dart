@@ -94,6 +94,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               if (mounted) setState(() => _progress = p);
             },
           );
+      // Reload the expense list (Trip details / Fuel & expenses screens).
+      ref.invalidate(tripExpensesProvider(entry.tripId));
       if (!mounted) return;
       AppSnackbar.success(
         '${category.name} expense saved for ${trip.tripNumber}',

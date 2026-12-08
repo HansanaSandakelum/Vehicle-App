@@ -4,8 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/section_title.dart';
-import '../../../../core/widgets/status_chip.dart';
 import '../../../expenses/data/models/expense_entry.dart';
+import '../../../expenses/presentation/widgets/expense_status_chip.dart';
 import '../../../fuel/data/models/fuel_entry.dart';
 
 /// "Fuel entries": station, litres, rate, amount.
@@ -62,24 +62,6 @@ class ExpenseEntriesSection extends StatelessWidget {
   final List<ExpenseEntry> entries;
   final double total;
 
-  static StatusChip _chip(ExpenseStatus s) => switch (s) {
-    ExpenseStatus.approved => StatusChip(
-      label: s.label,
-      color: AppColors.completed,
-      background: AppColors.completedBg,
-    ),
-    ExpenseStatus.rejected => StatusChip(
-      label: s.label,
-      color: AppColors.error,
-      background: AppColors.errorSoft,
-    ),
-    ExpenseStatus.pending => StatusChip(
-      label: s.label,
-      color: AppColors.inProgress,
-      background: AppColors.inProgressBg,
-    ),
-  };
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -102,8 +84,13 @@ class ExpenseEntriesSection extends StatelessWidget {
                     icon: Icons.receipt_long_rounded,
                     title: e.place ?? e.categoryLabel,
                     subtitle: e.description ?? e.categoryLabel,
-                    amount: AppFormat.lkr(e.amount),
-                    badge: _chip(e.status),
+                    // Adjusted: show what the office will actually pay.
+                    amount: AppFormat.lkr(
+                      e.status == ExpenseStatus.adjusted
+                          ? e.approvedAmount ?? e.amount
+                          : e.amount,
+                    ),
+                    badge: ExpenseStatusChip(e.status),
                   ),
                 ],
               ],

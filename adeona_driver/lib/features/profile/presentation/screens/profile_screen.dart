@@ -1,15 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/info_row.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../widgets/battery_settings_row.dart';
 import '../widgets/profile_header_card.dart';
+import '../../../trips/data/models/trip.dart';
+import '../../../trips/data/models/trip_status.dart';
+import '../../../trips/presentation/providers/trips_provider.dart';
 
 /// Simple profile: driver details + logout.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -46,6 +51,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         padding: const EdgeInsets.all(AppDimens.pagePadding),
         children: [
           ProfileHeaderCard(driver: driver),
+          const SizedBox(height: 12),
+          const _MonthStats(),
           const SizedBox(height: 16),
           AppCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -111,6 +118,73 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             label: Text(_isLoggingOut ? 'Logging out...' : 'Log out'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// This month at a glance, worked out from the trip list (no extra call).
+class _MonthStats extends ConsumerWidget {
+  const _MonthStats();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trips = ref.watch(tripsProvider).value ?? const <Trip>[];
+    final now = DateTime.now();
+    bool thisMonth(DateTime? d) =>
+        d != null && d.year == now.year && d.month == now.month;
+    final done = trips
+        .where(
+          (t) =>
+              t.status == TripStatus.completed &&
+              thisMonth(t.completedAt ?? t.departureAt),
+        )
+        .toList();
+    final km = done.fold<double>(0, (s, t) => s + (t.kmTravelled ?? 0));
+    final upcoming = trips.where((t) => t.status == TripStatus.assigned).length;
+    final month = DateFormat('MMM').format(now);
+
+    return Row(
+      children: [
+        _Stat(value: '${done.length}', label: 'trips done in $month'),
+        const SizedBox(width: 10),
+        _Stat(value: AppFormat.meter(km), label: 'km in $month'),
+        const SizedBox(width: 10),
+        _Stat(value: '$upcoming', label: 'upcoming trips'),
+      ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Expanded(
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            Text(
+              label,
+              maxLines: 2,
+              style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
       ),
     );
   }

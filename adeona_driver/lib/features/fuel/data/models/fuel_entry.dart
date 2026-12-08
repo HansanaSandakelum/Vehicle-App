@@ -1,20 +1,24 @@
 import '../../../../core/utils/json_parsers.dart';
 
-/// "Fill Type" dropdown options (the server accepts exactly these two).
+/// "Fill Type" dropdown options.
+// TODO(api): API docs list OPENING_FILL / ADDITIONAL only; confirm the
+// server accepts ENDING_FILL.
 enum FillType {
-  openingFill('OPENING_FILL', 'Opening Fill'),
-  additional('ADDITIONAL', 'Additional Fill');
+  additional('ADDITIONAL', 'Additional Fill'),
+  ending('ENDING_FILL', 'Ending Fill');
 
   const FillType(this.apiValue, this.label);
   final String apiValue; // sent to the server
   final String label; // shown to the driver
 
+  /// Anything that isn't an ending fill (incl. old OPENING_FILL records)
+  /// is shown as Additional.
   static FillType fromApi(dynamic raw) {
     final s = (raw ?? '').toString().toLowerCase().replaceAll(
       RegExp('[^a-z]'),
       '',
     );
-    return s.startsWith('open') ? openingFill : additional;
+    return s.startsWith('end') ? ending : additional;
   }
 }
 
@@ -93,4 +97,20 @@ class FuelEntry {
     slipPhotoUrl: slipPhotoUrl,
     createdAt: createdAt ?? this.createdAt,
   );
+
+  /// A plain list, a single entry, or a list wrapped in
+  /// {"items" | "fuel" | "fuel_entries" | "rows": [...]} (inside "data"),
+  /// as GET /driver/trips/{id}/fuel may return.
+  static List<FuelEntry> listFromResponse(dynamic body, String tripId) {
+    var data = Json.unwrap(body);
+    if (data is Map) {
+      final inner =
+          data['items'] ?? data['fuel'] ?? data['fuel_entries'] ?? data['rows'];
+      // One entry object (has its own litres) instead of a list.
+      data = inner ?? (data.containsKey('litres') ? [data] : null);
+    }
+    return Json.list(data)
+        .map((j) => FuelEntry.fromJson(j, tripId: tripId))
+        .toList();
+  }
 }

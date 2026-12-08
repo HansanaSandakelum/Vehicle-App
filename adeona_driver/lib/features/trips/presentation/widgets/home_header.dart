@@ -1,14 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/initials_avatar.dart';
 import '../../../auth/data/models/driver.dart';
+import '../../../notifications/presentation/providers/notifications_provider.dart';
 import 'refresh_trips_button.dart';
 
-/// "Good morning, / Kasun" + refresh button + avatar (tap → Profile).
-class HomeHeader extends StatelessWidget {
+/// "Good morning, / Kasun" + refresh button + alerts bell (with badge).
+class HomeHeader extends ConsumerWidget {
   const HomeHeader({super.key, required this.driver});
 
   final Driver? driver;
@@ -20,8 +21,9 @@ class HomeHeader extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final unread = ref.watch(unreadNotificationsCountProvider);
     return Row(
       children: [
         Expanded(
@@ -39,14 +41,21 @@ class HomeHeader extends StatelessWidget {
         ),
         const RefreshTripsButton(),
         const SizedBox(width: 10),
-        // Semantics + InkWell: accessible, big round tap target.
-        Semantics(
-          button: true,
-          label: 'Open profile',
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => context.push(AppRoutes.profile),
-            child: InitialsAvatar(initials: driver?.initials ?? 'D', size: 48),
+        IconButton(
+          tooltip: unread > 0 ? 'Alerts, $unread unread' : 'Alerts',
+          onPressed: () => context.go(AppRoutes.alerts),
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.surface,
+            side: const BorderSide(color: AppColors.border),
+            fixedSize: const Size(48, 48),
+          ),
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            label: Text('$unread'),
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: AppColors.textPrimary,
+            ),
           ),
         ),
       ],

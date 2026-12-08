@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../providers/trips_provider.dart';
 
 /// Round refresh icon in the Home header. Shows a spinner while loading
@@ -18,7 +19,10 @@ class _RefreshTripsButtonState extends ConsumerState<RefreshTripsButton> {
 
   Future<void> _refresh() async {
     setState(() => _busy = true);
-    await ref.read(tripsProvider.notifier).refresh();
+    await Future.wait([
+      ref.read(tripsProvider.notifier).refresh(),
+      ref.read(notificationsProvider.notifier).refresh(),
+    ]);
     if (mounted) setState(() => _busy = false);
   }
 

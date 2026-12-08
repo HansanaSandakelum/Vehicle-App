@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const entry = FuelEntry(
     tripId: '12',
-    fillType: FillType.openingFill,
+    fillType: FillType.ending,
     litres: 48,
     totalCost: 15000,
     stationName: 'Ceypetco Kadawatha',
@@ -18,7 +18,7 @@ void main() {
 
   test('toFields uses the server field names', () {
     final f = entry.toFields();
-    expect(f['fill_type'], 'OPENING_FILL');
+    expect(f['fill_type'], 'ENDING_FILL');
     expect(f['litres'], 48);
     expect(f['amount'], 15000);
     expect(f['fuel_station'], 'Ceypetco Kadawatha');

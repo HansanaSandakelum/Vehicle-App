@@ -6,6 +6,7 @@ import '../../../core/config/api_endpoints.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/token_refresher.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../core/utils/formatters.dart';
 import '../data/models/gps_point.dart';
@@ -77,12 +78,22 @@ class TrackingTaskHandler extends TaskHandler {
 
       if (!AppConfig.useMockData) {
         // Token comes from encrypted storage (plugins work in this isolate).
-        final token = await SessionStorage().readToken();
-        await _dio.post<dynamic>(
+        final storage = SessionStorage();
+        Future<void> send(String? token) => _dio.post<dynamic>(
           ApiEndpoints.gpsPing(tripId),
           data: point.toJson(),
           options: Options(headers: {'Authorization': 'Bearer $token'}),
         );
+        try {
+          await send(await storage.readToken());
+        } on DioException catch (e) {
+          if (e.response?.statusCode != 401) rethrow;
+          // Access token expired: refresh it and try once more. If that
+          // fails too, the 401 below stops tracking.
+          final fresh = await TokenRefresher(storage).refresh();
+          if (fresh == null) rethrow;
+          await send(fresh);
+        }
       }
 
       final now = DateTime.now();

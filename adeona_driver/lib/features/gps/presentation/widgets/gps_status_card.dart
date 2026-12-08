@@ -65,14 +65,20 @@ class GpsStatusCard extends ConsumerWidget {
               ],
             ),
           ),
-          if (!active) ...[
-            const SizedBox(width: 8),
+          const SizedBox(width: 8),
+          if (!active)
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: () => enableTracking(context, ref, trip),
               child: const Text('Turn on'),
+            )
+          else
+            // Share the location right now (e.g. on arrival).
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => sendGpsPing(context, ref, trip),
+              child: const Text('Send now'),
             ),
-          ],
         ],
       ),
     );

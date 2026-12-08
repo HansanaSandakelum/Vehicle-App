@@ -12,7 +12,6 @@ import '../../../data/models/trip.dart';
 import '../../../data/models/trip_status.dart';
 import '../../../data/models/trip_stop.dart';
 import '../../providers/trip_stops_provider.dart';
-import '../add_stop_sheet.dart';
 import 'timeline_row.dart';
 
 /// "Trip journey": Started → Stop 1 → Stop 2 → … → Completed,
@@ -56,12 +55,6 @@ class TripStopsCard extends ConsumerWidget {
       AppSnackbar.error(e.message);
     } catch (_) {
       AppSnackbar.error('Could not delete the stop. Please try again.');
-    }
-  }
-
-  Future<void> _add(BuildContext context) async {
-    if (await showAddStopSheet(context, trip)) {
-      AppSnackbar.success('Stop added');
     }
   }
 
@@ -143,20 +136,7 @@ class TripStopsCard extends ConsumerWidget {
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('Could not load stops. Retry'),
                 ),
-              // The server accepts new stops only while the trip is live.
-              if (_live) ...[
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    backgroundColor: AppColors.primarySoft,
-                    side: BorderSide.none,
-                  ),
-                  onPressed: () => _add(context),
-                  icon: const Icon(Icons.add_location_alt_rounded),
-                  label: const Text('Add stop'),
-                ),
-              ],
+              // "Add stop" is on the Trip progress card.
             ],
           ),
         ),

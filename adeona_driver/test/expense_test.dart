@@ -84,6 +84,6 @@ void main() {
     expect(list.length, 2);
     expect(list.first.id, '1');
     expect(list.last.kind, ExpenseCategory.driverAllowance);
-    expect(ExpenseStatus.fromApi('ADJUSTED'), ExpenseStatus.approved);
+    expect(ExpenseStatus.fromApi('ADJUSTED'), ExpenseStatus.adjusted);
   });
 }

@@ -4,9 +4,9 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/phone_launcher.dart';
 import '../../../../../core/widgets/app_card.dart';
 import '../../../data/models/trip.dart';
-import '../trip_status_chip.dart';
 
-/// Trip number + status, client name/phone and the "Call Client" button.
+/// Client name/phone with a round "Call client" button.
+/// (Trip number and status are in the app bar.)
 class TripHeaderCard extends StatelessWidget {
   const TripHeaderCard({super.key, required this.trip});
 
@@ -15,51 +15,47 @@ class TripHeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final hasPhone = trip.clientPhone != null && trip.clientPhone!.isNotEmpty;
+    final phone = trip.clientPhone;
+    final hasPhone = phone != null && phone.isNotEmpty;
 
     return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  trip.tripNumber,
-                  style: text.titleMedium?.copyWith(color: AppColors.primary),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Client',
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ),
-              TripStatusChip(trip.status),
-            ],
+                const SizedBox(height: 2),
+                Text(trip.clientName, style: text.titleMedium),
+                const SizedBox(height: 2),
+                Text(
+                  hasPhone ? phone : 'No phone number',
+                  style: text.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Client',
-            style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 2),
-          Text(trip.clientName, style: text.titleLarge),
           if (hasPhone) ...[
-            const SizedBox(height: 2),
-            Text(
-              trip.clientPhone!,
-              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            const SizedBox(width: 12),
+            IconButton.filled(
+              tooltip: 'Call client',
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                fixedSize: const Size(52, 52),
+              ),
+              onPressed: () => PhoneLauncher.call(phone),
+              icon: const Icon(Icons.call_rounded),
             ),
           ],
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              backgroundColor: AppColors.primarySoft,
-              side: BorderSide.none,
-            ),
-            // Disabled (null) when there is no phone number.
-            onPressed: hasPhone
-                ? () => PhoneLauncher.call(trip.clientPhone)
-                : null,
-            icon: const Icon(Icons.call_rounded),
-            label: Text(hasPhone ? 'Call ' : 'No phone number'),
-          ),
         ],
       ),
     );

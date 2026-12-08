@@ -56,7 +56,7 @@ class FuelFormFields extends StatelessWidget {
           itemLabel: (t) => t.label,
           prefixIcon: Icons.local_gas_station_rounded,
           enabled: enabled,
-          onChanged: (t) => onFillTypeChanged(t ?? FillType.openingFill),
+          onChanged: (t) => onFillTypeChanged(t ?? FillType.additional),
         ),
         gap,
         AppTextField(

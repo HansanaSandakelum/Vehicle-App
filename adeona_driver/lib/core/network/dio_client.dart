@@ -6,6 +6,7 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../config/app_config.dart';
 import '../storage/session_storage.dart';
 import 'auth_interceptor.dart';
+import 'token_refresher.dart';
 
 /// ONE shared Dio (HTTP client) for the whole app.
 /// Repositories get it with `ref.read(dioProvider)`.
@@ -21,10 +22,14 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
+  final storage = ref.read(sessionStorageProvider);
   dio.interceptors.add(
     AuthInterceptor(
-      sessionStorage: ref.read(sessionStorageProvider),
-      // 401 → clear session → router sends the user to the login screen.
+      sessionStorage: storage,
+      tokenRefresher: TokenRefresher(storage),
+      retry: dio.fetch,
+      // 401 and the token can't be refreshed → clear session → router
+      // sends the user to the login screen.
       onUnauthorized: () =>
           ref.read(authProvider.notifier).logoutBecauseSessionExpired(),
     ),

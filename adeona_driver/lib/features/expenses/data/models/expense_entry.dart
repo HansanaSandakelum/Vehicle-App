@@ -41,10 +41,14 @@ enum ExpenseCategory {
   }
 }
 
-/// Office approval state (shown on the Log Sheet in Phase 7).
+/// Office review state (PATCH /operations/expenses/:id/review sets
+/// APPROVED, ADJUSTED or REJECTED).
 enum ExpenseStatus {
   pending('Pending'),
   approved('Approved'),
+
+  /// Approved with a different amount: see [ExpenseEntry.approvedAmount].
+  adjusted('Adjusted'),
   rejected('Rejected');
 
   const ExpenseStatus(this.label);
@@ -52,8 +56,8 @@ enum ExpenseStatus {
 
   static ExpenseStatus fromApi(dynamic raw) {
     final s = (raw ?? '').toString().toLowerCase();
-    // The office can approve with a changed amount ("ADJUSTED").
-    if (s.startsWith('approv') || s.startsWith('adjust')) return approved;
+    if (s.startsWith('adjust')) return adjusted;
+    if (s.startsWith('approv')) return approved;
     if (s.startsWith('reject') || s.startsWith('declin')) return rejected;
     return pending;
   }
@@ -125,6 +129,8 @@ class ExpenseEntry {
     this.receiptPaths = const [],
     this.receiptUrls = const [],
     this.status = ExpenseStatus.pending,
+    this.approvedAmount,
+    this.reviewerComment,
     this.createdAt,
   });
 
@@ -139,10 +145,25 @@ class ExpenseEntry {
   final List<String> receiptPaths; // LOCAL files (before upload)
   final List<String> receiptUrls; // server URLs (after upload)
   final ExpenseStatus status;
+
+  /// What the office agreed to pay (set when approved or adjusted).
+  final double? approvedAmount;
+
+  /// The office's note, e.g. why it was adjusted or rejected.
+  final String? reviewerComment;
   final DateTime? createdAt;
 
   /// Name to show: the server's name if known, else the built-in label.
   String get categoryLabel => categoryName ?? category.label;
+
+  /// The amount the driver will get back: 0 if rejected, the approved
+  /// amount if the office set one, else the claimed amount.
+  double get payableAmount => switch (status) {
+    ExpenseStatus.rejected => 0,
+    ExpenseStatus.pending => 0,
+    ExpenseStatus.approved ||
+    ExpenseStatus.adjusted => approvedAmount ?? amount,
+  };
 
   /// Text fields of the multipart POST /driver/trips/{id}/expenses
   /// (receipt photos are added separately as "receipts" files).
@@ -180,6 +201,10 @@ class ExpenseEntry {
       place: Json.str(j['place']) ?? Json.str(j['location']),
       receiptUrls: _urls(urls),
       status: ExpenseStatus.fromApi(j['status']),
+      approvedAmount:
+          Json.dbl(j['approved_amount']) ?? Json.dbl(j['approvedAmount']),
+      reviewerComment:
+          Json.str(j['reviewer_comment']) ?? Json.str(j['reviewerComment']),
       createdAt: Json.date(
         j['expense_datetime'] ?? j['created_at'] ?? j['createdAt'] ?? j['date'],
       ),
@@ -210,6 +235,18 @@ class ExpenseEntry {
     receiptPaths: receiptPaths,
     receiptUrls: receiptUrls,
     status: status,
+    approvedAmount: approvedAmount,
+    reviewerComment: reviewerComment,
     createdAt: createdAt ?? this.createdAt,
   );
+
+  /// A plain list, or one wrapped in {"items" | "expenses" | "rows": [...]}
+  /// (inside "data"), as GET /driver/trips/{id}/expenses may return.
+  static List<ExpenseEntry> listFromResponse(dynamic body, String tripId) {
+    var data = Json.unwrap(body);
+    if (data is Map) data = data['items'] ?? data['expenses'] ?? data['rows'];
+    return Json.list(data)
+        .map((j) => ExpenseEntry.fromJson(j, tripId: tripId))
+        .toList();
+  }
 }

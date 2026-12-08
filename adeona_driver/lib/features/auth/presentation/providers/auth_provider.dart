@@ -62,6 +62,7 @@ class AuthNotifier extends Notifier<AuthState> {
         .login(login: login, password: password);
     await _storage.saveSession(
       token: session.token,
+      refreshToken: session.refreshToken,
       driverJson: session.driver.toJson(),
     );
     state = AuthState(AuthStatus.authenticated, driver: session.driver);

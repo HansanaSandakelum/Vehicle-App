@@ -6,23 +6,55 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../data/models/trip.dart';
+import '../../data/models/trip_status.dart';
 import 'route_timeline.dart';
 import 'trip_status_chip.dart';
 
 /// One trip in the list. Tap → Trip Details.
 class TripCard extends StatelessWidget {
-  const TripCard({super.key, required this.trip});
+  const TripCard({super.key, required this.trip, this.isNext = false});
 
   final Trip trip;
+
+  /// The first upcoming trip: shows "Next · departs in 3h 20m".
+  final bool isNext;
+
+  String? get _nextLabel {
+    final at = trip.departureAt;
+    if (!isNext || trip.status != TripStatus.assigned || at == null) {
+      return null;
+    }
+    final left = at.difference(DateTime.now());
+    if (left.isNegative) return 'Next · due now';
+    return 'Next · departs in ${AppFormat.duration(left)}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final next = _nextLabel;
     return AppCard(
       onTap: () => context.push(AppRoutes.tripDetails(trip.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (next != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.assignedBg,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                next,
+                style: text.labelMedium?.copyWith(
+                  color: AppColors.assigned,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Expanded(
@@ -53,15 +85,20 @@ class TripCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              _Meta(
-                icon: Icons.calendar_today_rounded,
-                text:
-                    '${AppFormat.date(trip.departureAt)} · ${AppFormat.time(trip.departureAt)}',
+              Flexible(
+                child: _Meta(
+                  icon: Icons.calendar_today_rounded,
+                  text:
+                      '${AppFormat.date(trip.departureAt)} · ${AppFormat.time(trip.departureAt)}',
+                ),
               ),
+              const SizedBox(width: 12),
               const Spacer(),
-              _Meta(
-                icon: Icons.directions_car_rounded,
-                text: trip.vehicle.number,
+              Flexible(
+                child: _Meta(
+                  icon: Icons.directions_car_rounded,
+                  text: trip.vehicle.number,
+                ),
               ),
             ],
           ),
@@ -85,11 +122,15 @@ class _Meta extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: AppColors.textMuted),
         const SizedBox(width: 6),
-        Text(
-          text,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w500,
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],

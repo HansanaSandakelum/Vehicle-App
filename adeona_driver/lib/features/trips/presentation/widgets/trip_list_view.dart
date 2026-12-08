@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../data/models/trip.dart';
+import '../../data/models/trip_status.dart';
+import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../providers/trips_provider.dart';
 import 'trip_card.dart';
 
@@ -28,7 +30,10 @@ class TripListView extends ConsumerWidget {
     // It needs a scrollable child, even when the list is empty, so the
     // empty state is inside a ListView with AlwaysScrollableScrollPhysics.
     return RefreshIndicator(
-      onRefresh: () => ref.read(tripsProvider.notifier).refresh(),
+      onRefresh: () => Future.wait([
+        ref.read(tripsProvider.notifier).refresh(),
+        ref.read(notificationsProvider.notifier).refresh(),
+      ]),
       child: trips.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -51,7 +56,14 @@ class TripListView extends ConsumerWidget {
               ),
               itemCount: trips.length,
               separatorBuilder: (_, _) => const SizedBox(height: 14),
-              itemBuilder: (_, index) => TripCard(trip: trips[index]),
+              // The live trip (if any) is listed first; "Next" goes on the
+              // first trip that is still waiting to start.
+              itemBuilder: (_, index) => TripCard(
+                trip: trips[index],
+                isNext:
+                    index ==
+                    trips.indexWhere((t) => t.status == TripStatus.assigned),
+              ),
             ),
     );
   }

@@ -14,15 +14,25 @@ abstract interface class ExpenseRepository {
   Future<List<ExpenseCategoryOption>> fetchCategories();
 
   Future<void> saveExpense(ExpenseEntry entry, {UploadProgress? onProgress});
+
+  /// The trip's expenses with the office's review status.
+  Future<List<ExpenseEntry>> fetchExpenses(String tripId);
 }
 
 /// REAL API:
 ///  GET  /driver/expense-categories
+///  GET  /driver/trips/{id}/expenses
 ///  POST /driver/trips/{id}/expenses  (multipart, up to 5 "receipts" files,
 ///       images or PDF, 10 MB each)
 class ApiExpenseRepository implements ExpenseRepository {
   ApiExpenseRepository(this._dio);
   final Dio _dio;
+
+  @override
+  Future<List<ExpenseEntry>> fetchExpenses(String tripId) => guardApi(() async {
+    final res = await _dio.get<dynamic>(ApiEndpoints.expenses(tripId));
+    return ExpenseEntry.listFromResponse(res.data, tripId);
+  });
 
   @override
   Future<List<ExpenseCategoryOption>> fetchCategories() => guardApi(() async {
@@ -69,6 +79,12 @@ class MockExpenseRepository implements ExpenseRepository {
       for (final (i, c) in ExpenseCategory.values.indexed)
         ExpenseCategoryOption(id: '${i + 1}', code: c.apiValue, name: c.label),
     ];
+  }
+
+  @override
+  Future<List<ExpenseEntry>> fetchExpenses(String tripId) async {
+    await Future<void>.delayed(AppConfig.mockDelay);
+    return MockExpenseStore.entries.where((e) => e.tripId == tripId).toList();
   }
 
   @override
@@ -121,6 +137,18 @@ class MockExpenseStore {
       amount: 1500,
       description: 'Night-out allowance',
       status: ExpenseStatus.rejected,
+      reviewerComment: 'Batta is paid with the crew settlement.',
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+    ),
+    ExpenseEntry(
+      id: 'es4',
+      tripId: '11',
+      category: ExpenseCategory.accommodation,
+      amount: 3500,
+      description: 'Room for the night, Nuwara Eliya',
+      status: ExpenseStatus.adjusted,
+      approvedAmount: 3000,
+      reviewerComment: 'Company rate is LKR 3,000 per night.',
       createdAt: DateTime.now().subtract(const Duration(days: 1)),
     ),
   ];
@@ -137,3 +165,13 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
 final expenseCategoriesProvider = FutureProvider<List<ExpenseCategoryOption>>(
   (ref) => ref.read(expenseRepositoryProvider).fetchCategories(),
 );
+
+/// One trip's expenses with review status: ref.watch(tripExpensesProvider('12')).
+/// autoDispose → fresh from the server each time a screen opens it.
+/// Invalidate it after saving a new expense.
+final tripExpensesProvider = FutureProvider.autoDispose
+    .family<List<ExpenseEntry>, String>(
+      (ref, tripId) =>
+          ref.read(expenseRepositoryProvider).fetchExpenses(tripId),
+      retry: (_, _) => null,
+    );

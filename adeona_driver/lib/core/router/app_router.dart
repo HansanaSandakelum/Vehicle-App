@@ -9,9 +9,12 @@ import '../../features/expenses/presentation/screens/add_expense_screen.dart';
 import '../../features/fuel/presentation/screens/log_fuel_screen.dart';
 import '../../features/inspection/presentation/screens/inspection_screen.dart';
 import '../../features/log_sheet/presentation/screens/log_sheet_screen.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/trips/presentation/screens/home_screen.dart';
 import '../../features/trips/presentation/screens/trip_details_screen.dart';
+import '../../features/trips/presentation/screens/trip_money_screen.dart';
+import 'main_shell.dart';
 
 /// Route paths as constants, so we never mistype a string.
 class AppRoutes {
@@ -20,6 +23,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String home = '/';
   static const String profile = '/profile';
+  static const String alerts = '/alerts';
 
   /// e.g. tripDetails('12') → '/trips/12'
   static String tripDetails(String tripId) => '/trips/$tripId';
@@ -35,6 +39,9 @@ class AppRoutes {
 
   /// '/trips/12/log-sheet'
   static String logSheet(String tripId) => '/trips/$tripId/log-sheet';
+
+  /// '/trips/12/money' (fuel & expenses with review status)
+  static String money(String tripId) => '/trips/$tripId/money';
 }
 
 /// The app's navigation map + LOGIN GUARD.
@@ -76,10 +83,35 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
-      GoRoute(path: AppRoutes.home, builder: (_, _) => const HomeScreen()),
-      GoRoute(
-        path: AppRoutes.profile,
-        builder: (_, _) => const ProfileScreen(),
+      // The three main tabs, with the bottom bar (see MainShell).
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => MainShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (_, _) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.alerts,
+                builder: (_, _) => const NotificationsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (_, _) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       // ":tripId" is a placeholder filled from the URL, e.g. /trips/12
       GoRoute(
@@ -108,6 +140,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'log-sheet',
             builder: (_, state) =>
                 LogSheetScreen(tripId: state.pathParameters['tripId']!),
+          ),
+          GoRoute(
+            path: 'money',
+            builder: (_, state) =>
+                TripMoneyScreen(tripId: state.pathParameters['tripId']!),
           ),
         ],
       ),

@@ -35,8 +35,8 @@ class HomeTabBar extends StatelessWidget {
           boxShadow: AppColors.softShadow,
         ),
         tabs: [
-          _tab('Assigned & Active ($activeCount)'),
-          _tab('Trip History ($historyCount)'),
+          _tab('Upcoming · $activeCount'),
+          _tab('History · $historyCount'),
         ],
       ),
     );

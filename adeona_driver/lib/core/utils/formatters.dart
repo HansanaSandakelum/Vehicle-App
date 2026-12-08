@@ -36,6 +36,31 @@ class AppFormat {
   static String litres(num? value) =>
       value == null ? '-' : '${_number.format(value)} L';
 
+  /// "Just now", "5 min ago", "3 h ago", "Yesterday", else 18/11/2026.
+  static String ago(DateTime? d, {DateTime? now}) {
+    if (d == null) return '-';
+    final n = now ?? DateTime.now();
+    final diff = n.difference(d);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+    if (diff.inHours < 24 && d.day == n.day) return '${diff.inHours} h ago';
+    final yesterday = DateTime(n.year, n.month, n.day - 1);
+    if (d.year == yesterday.year &&
+        d.month == yesterday.month &&
+        d.day == yesterday.day) {
+      return 'Yesterday';
+    }
+    return date(d);
+  }
+
+  /// A length of time: "2h 14m", "45m", "3d 4h".
+  static String duration(Duration d) {
+    if (d.isNegative) d = Duration.zero;
+    if (d.inDays >= 1) return '${d.inDays}d ${d.inHours % 24}h';
+    if (d.inHours >= 1) return '${d.inHours}h ${d.inMinutes % 60}m';
+    return '${d.inMinutes}m';
+  }
+
   /// Odometer reading without unit: 125,430
   static String meter(num? value) =>
       value == null ? '-' : _number.format(value);

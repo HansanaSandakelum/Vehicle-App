@@ -13,6 +13,7 @@ class SessionStorage {
 
   final FlutterSecureStorage _storage;
   static const String _tokenKey = 'auth_token';
+  static const String _refreshTokenKey = 'refresh_token';
   static const String _driverKey = 'driver_profile';
 
   /// Keep a copy in memory so we don't read encrypted storage on every request.
@@ -44,13 +45,35 @@ class SessionStorage {
     }
   }
 
+  /// Always read from storage (never cached): the background GPS isolate
+  /// may have refreshed it in the meantime.
+  Future<String?> readRefreshToken() async {
+    try {
+      return await _storage.read(key: _refreshTokenKey);
+    } on PlatformException {
+      return null;
+    }
+  }
+
   Future<void> saveSession({
     required String token,
+    String? refreshToken,
     required Map<String, dynamic> driverJson,
   }) async {
-    _cachedToken = token;
-    await _storage.write(key: _tokenKey, value: token);
+    await saveTokens(accessToken: token, refreshToken: refreshToken);
     await _storage.write(key: _driverKey, value: jsonEncode(driverJson));
+  }
+
+  /// After a token refresh: replace the tokens, keep the driver profile.
+  Future<void> saveTokens({
+    required String accessToken,
+    String? refreshToken,
+  }) async {
+    _cachedToken = accessToken;
+    await _storage.write(key: _tokenKey, value: accessToken);
+    if (refreshToken != null) {
+      await _storage.write(key: _refreshTokenKey, value: refreshToken);
+    }
   }
 
   /// Called on logout or when the server says the token is invalid (401).

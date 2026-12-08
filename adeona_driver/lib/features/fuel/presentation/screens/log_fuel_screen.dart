@@ -33,7 +33,7 @@ class _LogFuelScreenState extends ConsumerState<LogFuelScreen> {
   final _litres = TextEditingController();
   final _cost = TextEditingController();
 
-  FillType _fillType = FillType.openingFill;
+  FillType _fillType = FillType.additional;
   XFile? _photo;
   bool _saving = false;
   double? _progress; // 0.0–1.0 while uploading
@@ -95,6 +95,8 @@ class _LogFuelScreenState extends ConsumerState<LogFuelScreen> {
               if (mounted) setState(() => _progress = p);
             },
           );
+      // Reload the fuel list (Trip details / Fuel & expenses screens).
+      ref.invalidate(tripFuelProvider(entry.tripId));
       if (!mounted) return;
       AppSnackbar.success('Fuel record saved for ${trip.tripNumber}');
       // Navigator.pop is not blocked by PopScope (only the back button is).
